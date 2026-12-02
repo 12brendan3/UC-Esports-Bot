@@ -7,7 +7,7 @@ const validators = require(`./validators`);
 const roleData = {};
 
 // Exports
-module.exports = {loadRoleData, addRoleData, removeRoleData, updateGuildMessages, getRoleData, updateCategoryData};
+module.exports = {loadRoleData, addRoleData, removeRoleData, updateGuildMessages, getRoleData, updateCategoryData, updateRoleData};
 
 async function loadRoleData() {
   const categories = await database.getAllEntries(`RoleCategories`);
@@ -110,6 +110,17 @@ async function updateCategoryData(client, guildID, categoryID, name, description
   }
 }
 
+async function updateRoleData(client, guildID, categoryID, oldEmojiID, newEmojiID) {
+  const oldEmojiIndex = roleData[guildID][categoryID].emojis.indexOf(oldEmojiID);
+  roleData[guildID][categoryID].emojis[oldEmojiIndex] = newEmojiID;
+
+  const updatedRoles = Object.fromEntries(
+  Object.entries(roleData[guildID][categoryID].roles).map(([key, val]) => key == oldEmojiID ? [newEmojiID, val] : [key, val]));
+  roleData[guildID][categoryID].roles = updatedRoles;
+
+  await updateGuildMessages(client, guildID, categoryID);
+}
+
 async function generateMessage(client, guildID, categoryID) {
   let components = false;
   let buttons = [];
@@ -119,11 +130,10 @@ async function generateMessage(client, guildID, categoryID) {
     components = [];
 
     for (const role in roleData[guildID][categoryID].roles) {
+      const validEmoji = await validators.validateEmoji(client, role);
       if (Object.prototype.hasOwnProperty.call(roleData[guildID][categoryID].roles, role)) {
         const discordRole = client.guilds.cache.get(guildID).roles.cache.get(roleData[guildID][categoryID].roles[role]);
         if (discordRole) {
-          const validEmoji = await validators.validateEmoji(client, role);
-
           buttons.push({
             type: Discord.ComponentType.Button,
             label: discordRole.name,

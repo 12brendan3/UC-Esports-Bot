@@ -1,4 +1,4 @@
-const uniEmojiRegexReq = require(`emoji-regex`);
+const uniEmojiRegexReq = require(`emoji-regex-xs`);
 
 // Regex
 const regexRoleMention = new RegExp(`^<@&[0-9]*>$`);
@@ -6,8 +6,7 @@ const regexChannelMention = new RegExp(`^<#[0-9]*>$`);
 const regexUserMention = new RegExp(`^<@!?[0-9]*>$`);
 const regexUserTag = new RegExp(`^.{1,}#[0-9]{4}$`);
 const regexObjectID = new RegExp(`^[0-9]*$`);
-const uniEmojiRegex = uniEmojiRegexReq();
-const discordEmojiRegex = RegExp(`^<a?:.+:[0-9]{16,}>$`);
+const discordEmojiRegex = new RegExp(`^<a?:.+:[0-9]{16,}>$`);
 
 // Exports
 module.exports = {resolveChannelID, resolveUserID, resolveRoleID, resolveEmojiID, resolveGuildID};
@@ -95,6 +94,8 @@ function resolveRoleID(guild, roleObject) {
 }
 
 function resolveEmojiID(client, emoji) {
+  const uniEmojiRegex = uniEmojiRegexReq();
+
   let foundEmoji = false;
   if (emoji && emoji.id && client.emojis.cache.has(emoji.id)) {
     foundEmoji = emoji.id;

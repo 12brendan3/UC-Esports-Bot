@@ -1,11 +1,11 @@
-const uniEmojiRegexReq = require(`emoji-regex`);
-
-const uniEmojiRegex = uniEmojiRegexReq();
+const uniEmojiRegexReq = require('emoji-regex-xs');
 
 // Exports
 module.exports = {validateEmoji};
 
 async function validateEmoji(client, emoji) {
+  const uniEmojiRegex = uniEmojiRegexReq();
+
   if (uniEmojiRegex.test(emoji)) {
     return true;
   }

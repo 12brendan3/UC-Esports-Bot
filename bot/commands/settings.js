@@ -172,6 +172,31 @@ const help = {
       ],
     },
     {
+      name: `react-emoji`,
+      type: Discord.ApplicationCommandOptionType.Subcommand,
+      description: `Change the emoji on a reaction role.`,
+      options: [
+        {
+          name: `category`,
+          description: `The category to update the role in.`,
+          type: Discord.ApplicationCommandOptionType.String,
+          required: true,
+        },
+        {
+          name: `role`,
+          description: `The role to update in the category.`,
+          type: Discord.ApplicationCommandOptionType.Role,
+          required: true,
+        },
+        {
+          name: `emoji`,
+          description: `The emoji to change to.`,
+          type: Discord.ApplicationCommandOptionType.String,
+          required: true,
+        },
+      ],
+    },
+    {
       name: `react-remove`,
       type: Discord.ApplicationCommandOptionType.Subcommand,
       description: `Removes a reaction role.`,
@@ -362,6 +387,9 @@ function changeSettings(interaction, client) {
       break;
     case `react-add`:
       addRoleReaction(interaction, client);
+      break;
+    case `react-emoji`:
+      changeRoleReactionEmoji(interaction, client);
       break;
     case `react-remove`:
       removeRoleReaction(interaction, client);
@@ -584,7 +612,7 @@ async function addRoleReaction(interaction, client) {
     const emojiID = resolvers.resolveEmojiID(client, options.get(`emoji`).value);
 
     if (!emojiID) {
-      replyHelper.interactionEdit(interaction, { content: `No emoji found by that name.  Please try again.`, flags: Discord.MessageFlags.Ephemeral });
+      replyHelper.interactionEdit(interaction, { content: `That emoji seems invalid.  Please try again.`, flags: Discord.MessageFlags.Ephemeral });
       activeChanges.delete(interaction.guildId);
       return;
     }
@@ -635,6 +663,62 @@ async function addRoleReaction(interaction, client) {
       } else {
         replyHelper.interactionEdit(interaction, { content: `There was an error adding the reaction role.\nTell the bot developers if the issue persists.`, flags: Discord.MessageFlags.Ephemeral });
       }
+    }
+  } catch (err) {
+    console.error(err);
+    replyHelper.interactionEdit(interaction, { content: `There was an internal error, please try again.`, flags: Discord.MessageFlags.Ephemeral });
+  }
+
+  activeChanges.delete(interaction.guildId);
+}
+
+async function changeRoleReactionEmoji(interaction, client) {
+  await interaction.deferReply();
+  try {
+    const guildSettings = await database.getEntry(`Guilds`, {guildID: interaction.guildId});
+
+    if (!guildSettings || !guildSettings.rolesChannelID) {
+      replyHelper.interactionEdit(interaction, { content: `This guild has no reaction role channel, please set one up with \`/settings react-channel\`."`, flags: Discord.MessageFlags.Ephemeral });
+      activeChanges.delete(interaction.guildId);
+      return;
+    }
+
+    const roleCategories = await database.getAllEntries(`RoleCategories`, {guildID: interaction.guildId});
+
+    if (!roleCategories || roleCategories.length < 1) {
+      replyHelper.interactionEdit(interaction, { content: `There are no reaction roles!`, flags: Discord.MessageFlags.Ephemeral });
+      activeChanges.delete(interaction.guildId);
+      return;
+    }
+
+    const options = interaction.options;
+
+    const roleCategory = await database.getEntry(`RoleCategories`, {guildID: interaction.guildId, categoryName: options.get(`category`).value});
+
+    if (!roleCategory) {
+      replyHelper.interactionEdit(interaction, { content: `No role category was found, please try again.`, flags: Discord.MessageFlags.Ephemeral });
+      activeChanges.delete(interaction.guildId);
+      return;
+    }
+
+    const newEmojiID = resolvers.resolveEmojiID(client, options.get(`emoji`).value);
+
+    if (!newEmojiID) {
+      replyHelper.interactionEdit(interaction, { content: `That emoji seems invalid.  Please try again.`, flags: Discord.MessageFlags.Ephemeral });
+      activeChanges.delete(interaction.guildId);
+      return;
+    }
+
+    const roleOld = await database.getEntry(`Roles`, {guildID: interaction.guildId, roleID: options.get(`role`).role.id, roleCategory: roleCategory.ID});
+    const roleUpdate = await database.updateEntry(`Roles`, {guildID: interaction.guildId, roleID: options.get(`role`).role.id, roleCategory: roleCategory.ID}, {emojiID: newEmojiID});
+
+    if (roleUpdate) {
+      await reactManager.updateRoleData(client, interaction.guildId, roleCategory.ID, roleOld.emojiID, newEmojiID);
+      replyHelper.interactionEdit(interaction, { content: `The role's emoji has been updated!`, flags: Discord.MessageFlags.Ephemeral });
+    } else {
+      replyHelper.interactionEdit(interaction, { content: `Failed to update the role emoji, please try again.`, flags: Discord.MessageFlags.Ephemeral });
+      activeChanges.delete(interaction.guildId);
+      return;
     }
   } catch (err) {
     console.error(err);
@@ -704,7 +788,7 @@ async function updateRoleReactions(interaction, client) {
   if (guildSettings && guildSettings.rolesChannelID) {
     await reactManager.updateGuildMessages(client, interaction.guildId);
 
-    replyHelper.interactionEdit(interaction, { content: `The role reactions have been updated.`, flags: Discord.MessageFlags.Ephemeral });
+    replyHelper.interactionEdit(interaction, { content: `The role reactions have been updated!`, flags: Discord.MessageFlags.Ephemeral });
   } else {
     replyHelper.interactionEdit(interaction, { content: `This guild has no reaction role channel, please set one up with \`/settings react-channel\`."`, flags: Discord.MessageFlags.Ephemeral });
   }

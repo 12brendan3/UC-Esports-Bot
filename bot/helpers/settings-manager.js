@@ -3,7 +3,7 @@ const fs = require(`fs`);
 const authTemplate = {botToken: `replace me`, weatherToken: `replace me`, ytKey: `replace me`, gmailUN: `replace me`, gmailId: `replace me`, gmailSecret: `replace me`, gmailToken: `replace me`};
 const settingsTemplate = {prefix: `bc!`, weatherLatitude: 39.132920, weatherLongitude: -84.514952};
 
-let version = '';
+let version = ``;
 let auth = {};
 let settings = {};
 
@@ -80,5 +80,5 @@ function getVersion() {
 function clearAll() {
   auth = {};
   settings = {};
-  version = '';
+  version = ``;
 }

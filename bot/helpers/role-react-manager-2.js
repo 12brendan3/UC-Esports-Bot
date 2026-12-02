@@ -2,6 +2,8 @@ const Discord = require(`discord.js`);
 
 const database = require(`./database-manager`);
 
+const validators = require(`./validators`);
+
 const roleData = {};
 
 // Exports
@@ -108,7 +110,7 @@ async function updateCategoryData(client, guildID, categoryID, name, description
   }
 }
 
-function generateMessage(client, guildID, categoryID) {
+async function generateMessage(client, guildID, categoryID) {
   let components = false;
   let buttons = [];
   let buttonCount = 1;
@@ -120,12 +122,14 @@ function generateMessage(client, guildID, categoryID) {
       if (Object.prototype.hasOwnProperty.call(roleData[guildID][categoryID].roles, role)) {
         const discordRole = client.guilds.cache.get(guildID).roles.cache.get(roleData[guildID][categoryID].roles[role]);
         if (discordRole) {
+          const validEmoji = await validators.validateEmoji(client, role);
+
           buttons.push({
             type: Discord.ComponentType.Button,
             label: discordRole.name,
             style: Discord.ButtonStyle.Primary,
             custom_id: role,
-            emoji: role,
+            emoji: validEmoji ? role : `❌`,
           });
         }
 
@@ -177,7 +181,7 @@ async function updateGuildMessages(client, guildID, categoryID) {
 async function updateOneMessage(client, guildID, categoryID, guildSettings) {
   const rolesChannel = client.guilds.cache.get(guildID).channels.cache.get(guildSettings.rolesChannelID);
 
-  const newMessage = generateMessage(client, guildID, categoryID);
+  const newMessage = await generateMessage(client, guildID, categoryID);
 
   if (roleData[guildID][categoryID].msgID) {
     const oldMessage = rolesChannel.messages.cache.get(roleData[guildID][categoryID].msgID);
@@ -209,7 +213,7 @@ async function updateAllMessages(client, guildID, guildSettings) {
 
   for (const category in roleData[guildID]) {
     if (Object.prototype.hasOwnProperty.call(roleData[guildID], category)) {
-      const newMessage = generateMessage(client, guildID, category);
+      const newMessage = await generateMessage(client, guildID, category);
       const newMessagePost = await rolesChannel.send(newMessage);
 
       // eslint-disable-next-line require-atomic-updates

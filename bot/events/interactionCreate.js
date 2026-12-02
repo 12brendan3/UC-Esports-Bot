@@ -63,7 +63,7 @@ async function handleButton(client, interaction) {
             replyHelper.interactionReply(interaction, { content: `You have been given the \`${role.name}\` role.`, flags: Discord.MessageFlags.Ephemeral });
           }
         } catch(err) {
-          console.error('Role interaction error:', err);
+          console.error(`Role interaction error:`, err);
           const message = await replyHelper.interactionReply(interaction, { content: `${member}, there was an error giving you the \`${role.name}\` role.\nTell an admin.  There may be a permission issue.`, flags: Discord.MessageFlags.Ephemeral });
           setTimeout(() => message.delete(), 10000);
         }
